@@ -183,6 +183,37 @@ Actor (actor_3)
 # Variable Names
 The way Actors and Devices interact with their "settings" (the data from GraphXTheatre files) is what dictates variable names, and is a system I am rather proud of. Instead of trying to make sure the interpreter knows every single variable name and exactly what variable in each class that name corresponds to (which would be fucking awful), the interpreter just doesn't give a fuck! Instead, every class derived from Actor or Device is responsible for their own variables. Thanks to template functions, this process is not only simple, but also allows for what's essentially like function overloading for but for variable names. Let's start by talking about what happens when an Actor gets a callback.
 ## Actor::youGotACallBack & Device::loadSettings
-`Actor::youGotACallBack` and `Device::loadSettings` are functions that get called by `Theatre::createActor` and `Theatre::createDevice` respectively. They each take a single `gSettings` argument named "new_settings" (`gSettings` is just a typedef for `std::unordered_map<std::string, std::any>`). However, that "new_settings" argument's use is for an Actor/Device to load some additional settings without overriding their "settings" variable. When an Actor/Device is created by a Theatre, that argument is left unused.
+`Actor::youGotACallBack` and `Device::loadSettings` are functions that get called by `Theatre::createActor` and `Theatre::createDevice` respectively. They each take a single `gSettings` argument, called `new_settings`. Actors and Devices both have an internal `gSettings` variable called `settings`; when these functions are called, both `settings` and `new_settings` are checked to see if they are empty (using a global `gSettings` variable named `empty_settings`). If `settings` is empty, it is replaced with `new_settings`, and vice-versa. This check is only done by the base classes `Actor` and `Device`, which means that all derived classes that override `youGotACallBack`/`loadSettings` must call the base class version of that function before anything else. As an example, here's a comparison of `Device::loadSettings` and `Mesh::loadSettings`:
+```C++
+void Device::loadSettings(graphx::gSettings new_settings)
+{
+	if(settings.contains(empty_settings_identifier))
+		settings = new_settings;
+	if(new_settings.contains(empty_settings_identifier))
+		new_settings = settings;
+
+	setRawData(name, new_settings["Name"]);
+}
+void Mesh::loadSettings(graphx::gSettings new_settings)
+{
+	Device::loadSettings(new_settings);
+
+	gMeshData mesh_data = gMeshData(ERROR_VERTS, ERROR_INDICES, VAO_HANDMADE);
+
+	setDevicePointer(material, new_settings["Material"]);
+	setVariable(mesh_data, new_settings["MeshData"]);
+
+	vertices = std::get<0>(mesh_data);
+	indices = std::get<1>(mesh_data);
+	vao_index = std::get<2>(mesh_data);
+}
+```
+Keep in mind that if you make a class that derives a derived class, you only need to call the function of the immediate parent, not the base class. As an example, the class `Sprite` derives from `Mesh` instead of `Device`, and this is what `Sprite::loadSettings` looks like:
+```C++
+void Sprite::loadSettings(graphx::gSettings new_settings)
+{
+	Mesh::loadSettings(new_settings);
+}
+```
 > [!WARNING]
 > GraphX uses a unique `gSettings` variable called `empty_settings` as the default for all `gSettings` variables. `empty_settings` contains only a single key-value pair, which uses a global string variable called `empty_settings_identifier` for its key. `empty_settings_identifier` is equal to the string `"FUCKYOU"`. This allows for a quick way to check if a `gSettings` variable is unset using a simple if statement. However, if you, for whatever reason, decide to use the variable name `FUCKYOU` in a GraphXTheatre file, the specific class that uses that variable name will not load any of the settings you give it and will keep all its default C++ values. This may result in a crash for certain Actors/Devices who set certain pointer variables to `nullptr` by default.
