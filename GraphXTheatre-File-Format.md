@@ -217,3 +217,22 @@ void Sprite::loadSettings(graphx::gSettings new_settings)
 ```
 > [!WARNING]
 > GraphX uses a unique `gSettings` variable called `empty_settings` as the default for all `gSettings` variables. `empty_settings` contains only a single key-value pair, which uses a global string variable called `empty_settings_identifier` for its key. `empty_settings_identifier` is equal to the string `"FUCKYOU"`. This allows for a quick way to check if a `gSettings` variable is unset using a simple if statement. However, if you, for whatever reason, decide to use the variable name `FUCKYOU` in a GraphXTheatre file, the specific class that uses that variable name will not load any of the settings you give it and will keep all its default C++ values. This may result in a crash for certain Actors/Devices who set certain pointer variables to `nullptr` by default.
+## setVariable, setRawData, and setPointer
+At the time of writing, I'm working on a way to combine these three template functions into one without sacrificing the convenience they provide, so this section will change soon. The basic idea behind these functions, however, is something I'm quite happy with. Basically, the interpreter doesn't care what the variable names are in a GraphXTheatre file; it just fills up an unordered map with every pair its given and sends that map to a newly created Actor/Device. It's up to that specific subclass of Actor or Device to account for any valid variable names you want it to be able to take. Any invalid names (like typos) won't cause problems, because they simply aren't asked for. The real star of the show is actually something that I usually try to avoid: using square brackets to look for and access map pairs. If you try to search a key that doesn't exist in a certain map while using square brackets, the square brackets will create a new pair using the key you supplied and an empty value. Here's an example:
+```C++
+#include <map>
+#include <iostream>
+std::map<int, int> integer_map =
+{
+    {0, 1},
+    {1, 20}
+};
+
+int main()
+{
+    std::cout << integer_map[0] << std::endl; // result: '1'
+    std::cout << integer_map[1] << std::endl; // result: '20'
+    std::cout << integer_map[2] << std::endl; // result: '0' ({2, 0} was just added to integer_map!)
+};
+```
+While this would usually be something to avoid, it's the main reason why defining a new variable string *and* accessing it from `new_settings` are done in the same function call!
