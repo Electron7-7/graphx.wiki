@@ -27,31 +27,31 @@ Class (name)
     Variable1 [code_reference]
     Variable2 <theatre_reference>
     Variable3 (raw_data)
+    Variable4 "external/reference.var"
     ...
 }
 ```
 And here's an actual example from one of the default Theatres in the engine:
 ```
-Collider (Test_Collider_1)
+LightTesterMover (spinny_light_2)
 {
-    MotionType  [Dynamic]
-    ObjectLayer [Moving]
-    Activation  [Activate]
-    Shape       [BoxShape]
+    PivotPosition (-11.0, 1.7, -4.3)
+    PivotRadius   (2.4)
+    PivotSpeed    (0.87)
+    Color         (0.10, 1.0, 0.4)
 }
 RigidBodyActor (Falling_Cube_1)
 {
     Mesh:Material <Cube>:<Doom_Shiny>
-    Collider      <Test_Collider_1>
     Scale         (1.0, 1.0, 1.0)
     Position      (-2.0, 9.0, -6.0)
 }
 ```
-As you can see, there are two objects being created in this example; a Collider named "Test_Collider_1", and a RigidBodyActor named "Falling_Cube_1".
+As you can see, there are two objects being created in this example; a `LightTesterMover` named "spinny_light_2" and a `RigidBodyActor` named "Falling_Cube_1".
 > [!WARNING]
 > While there's nothing stopping you from using the same name for different objects, I'd recommend *not* doing that. The engine has a few functions for interacting with Actors and Devices based on their Unique Identifier (UID), but figuring out which UID an object has is really annoying, so I also added functions that let you search for objects based on their name. If those functions are used to look for an Actor/Device with a name that other Actors/Devices also have, the wrong one could very easily be returned.
 
-Similarly to C++, all the variables for an object are written inside a pair of curly brackets. Every object is required to have these brackets, even if no variables are set, like in the case of this LightFlashlight object:
+Similarly to C++, all the variables for an object are written inside a pair of curly brackets. Every object is required to have these brackets, even if no variables are set, like in the case of this `LightFlashlight` object:
 ```
 LightFlashlight (Player_Flashlight)
 {}
@@ -125,9 +125,26 @@ std::map<std::string, std::any> cpp_definitions =
 };
 ```
 ## \<Theatre References\>
-Theatre reference variables are one of the two things that I am most proud of being able to create and implement correctly, because they are effectively pointers to previously created objects in the GraphXTheatre file. Theatre reference variables are surrounded by angled brackets.
+Theatre reference variables are one of the two things that I am most proud of being able to create and implement correctly; Theatre references will either copy a variable from another object, or copy that object entirely. Theatre reference variables are surrounded by angled brackets.
 > [!WARNING]
-> Theatre references only work if the object being referenced is above the object that needs it. The reason for this is that I didn't feel like writing a parser and an interpreter that would have to loop through the file twice and remember what they saw. Fuck that.
+> If you're using a Theatre reference to copy a variable from another object (i.e: `Position <OtherActor>`), you can reference any object that will exist in the Theatre. However, if you're referencing the object itself (i.e: `Mesh <Cube>`), then it must be above the object that's referencing it. For example, `Mesh <Cube>` will only work if `Cube` is above the object referencing it.
+
+Here's an example of two Actors setting their positions to another Actor's position:
+```
+Actor (Actor_1)
+{
+    Position <Actor_2>
+}
+Actor (Actor_2)
+{
+    Position (0.0, 1.0, 0.0)
+}
+Actor (Actor_3)
+{
+    Position <Actor_3>
+}
+```
+As you can see, it doesn't matter where `Actor_2` is, so both `Actor_1` and `Actor_3` are able to copy its position value.
 
 Here's an example of an Actor setting its mesh variable to a previously created Mesh object:
 ```
@@ -140,11 +157,12 @@ Actor (Actor_1)
     Mesh <Mesh_1>
 }
 ```
+There's an important difference here that the warning box above talked about; when a Theatre reference is referencing an entire object and not just a variable in that object, that object must be above the one that's referencing it. In this example, `Mesh_1` needs to be above `Actor_1` for this Theatre reference to work.
 
 ## \<Sandwich\>:\<References\>
 Sandwich references are probably what I'm most proud of. They are a way to both reference a previously created object *and* change one or more of its variables without having to manually re-create that object. They are multiple variable names and Theatre references, separated by colons.
 
-Here's an example of three Actors using the same Mesh with different Materials. The first two directly change the Material using sandwich references, while the third Actor doesn't. This will result in all three Actors using the same "cube" Mesh, but actor_1 will be using "material_1", actor_2 will be using "material_2", and actor_3 will be using "material_3".
+Here's an example of three Actors using the same Mesh with different Materials. The first two directly change the Material using sandwich references, while the third Actor doesn't. This will result in all three Actors using the same `cube` Mesh, but `actor_1 will` be using `material_1`, `actor_2` will be using `material_2`, and `actor_3` will be using `material_3`.
 ```
 Material (material_1)
 {
@@ -176,9 +194,8 @@ Actor (actor_3)
     Mesh <cube_mesh>
 }
 ```
-
 > [!IMPORTANT]
-> Currently, sandwiches only work with Theatre references, so writing something like this: `Mesh:Material <cube_mesh>:<material_2>` is valid, but writing something like this: `Mesh:MeshData <cube_mesh>:[GRAPHX_PYRAMID]` is not. However, that *is* a feature I want to add in a future update so keep in mind that this limitation shouldn't stick around forever.
+> Sandwiches can be any length, and work with any type of variable! However, the variables you can change using sandwiches aren't dynamic. They need to be directly implemented (for now). This means that, yes, `Mesh:MeshData:Material <Cube>:[GRAPHX_CUBE]:<Material_1>` is valid, but only because I've given `Actor::youGotACallBack` the ability to change a Mesh's `MeshData`.
 
 # Variable Names
 The way Actors and Devices interact with their "settings" (the data from GraphXTheatre files) is what dictates variable names, and is a system I am rather proud of. Instead of trying to make sure the interpreter knows every single variable name and exactly what variable in each class that name corresponds to (which would be fucking awful), the interpreter just doesn't give a fuck! Instead, every class derived from Actor or Device is responsible for their own variables. Thanks to template functions, this process is not only simple, but also allows for what's essentially like function overloading for but for variable names. Let's start by talking about what happens when an Actor gets a callback.
