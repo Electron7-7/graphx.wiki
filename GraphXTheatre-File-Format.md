@@ -473,3 +473,5 @@ void Actor::youGotACallBack(gSettings new_settings)
 }
 ```
 Doing this won't cause `position_global` to be reset if `position` is empty, because `getSetting` will exit if the setting it's given is empty. This also means you can enable hidden variable names and even "autocorrect" typos (as long as the typo is exactly the same every single time...).
+> [!NOTE]
+> When defining variable names, keep in mind that they can't contain whitespace, as the parser considers that to be the end of the variable name.
