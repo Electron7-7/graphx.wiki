@@ -1,5 +1,199 @@
+# GraphXTheatre Resources
+## Variables
+<details>
+<summary>C++ References Table</summary>
+
+| GraphXTheatre Variable | C++ Variable                                              | Usage                                    |
+|---                     |---                                                        | ---                                      |
+| DOOM_TEXTURE_DIFF      | `COMP04_5_png`                                            | Used by `Material` via `DiffuseTexture`  |
+| DOOM_TEXTURE_SPEC      | `COMP04_5_SPECULAR_jpg`                                   | Used by `Material` via `SpecularTexture` |
+| MISSING_TEXTURE_DIFF   | `MISSING_jpg`                                             | Used by `Material`                       |
+| NO_TEXTURE             | `NO_TEXTURE_jpg`                                          | Used by `Material` via `DiffuseTexture`  |
+| FLAT_SPEC              | `FLAT_SPEC_jpg`                                           | Used by `Material` via `SpecularTexture` |
+| SOURCE_ORANGE          | `SOURCE_ORANGE_png`                                       | Used by `Material` via `DiffuseTexture`  |
+| SOURCE_LIGHT_GREY      | `SOURCE_LIGHT_GREY_png`                                   | Used by `Material` via `DiffuseTexture`  |
+| GRAPHX_CUBE            | `gMeshData(CUBE_VERTS, CUBE_INDICES, VAO_HANDMADE)`       | Used by `Mesh` via `MeshData`            |
+| GRAPHX_PYRAMID         | `gMeshData(PYRAMID_VERTS, PYRAMID_INDICES, VAO_HANDMADE)` | Used by `Mesh` via `MeshData`            |
+| GRAPHX_QUAD            | `gMeshData(QUAD_VERTS, QUAD_INDICES, VAO_HANDMADE)`       | Used by `Mesh` via `MeshData`            |
+| OBJ_ERROR              | `M_LoadOBJ(ERROR_obj)`                                    | Used by `Mesh` via `MeshData`            |
+| OBJ_SUZANNE            | `M_LoadOBJ(suzanne_obj)`                                  | Used by `Mesh` via `MeshData`            |
+| notapenis              | `M_LoadOBJ(purely_for_testing_obj)`                       | **[REDACTED]**                           |
+| Dynamic                | `JPH::EMotionType::Dynamic`                               | Used by `Collider` via `MotionType`      |
+| Static                 | `JPH::EMotionType::Static`                                | Used by `Collider` via `MotionType`      |
+| Kinematic              | `JPH::EMotionType::Kinematic`                             | Used by `Collider` via `MotionType`      |
+| Moving                 | `Layers::MOVING`                                          | Used by `Collider` via `MotionType`      |
+| NonMoving              | `Layers::NON_MOVING`                                      | Used by `Collider` via `ObjectLayer`     |
+| Activate               | `JPH::EActivation::Activate`                              | Used by `Collider` via `ObjectLayer`     |
+| DontActivate           | `JPH::EActivation::DontActivate`                          | Used by `Collider` via `ObjectLayer`     |
+| BoxShape               | `ColliderShapes::BOX`                                     | Used by `Collider` via `Shape`           |
+| SphereShape            | `ColliderShapes::SPHERE`                                  | Used by `Collider` via `Shape`           |
+| CapsuleShape           | `ColliderShapes::CAPSULE`                                 | Used by `Collider` via `Shape`           |
+| CylinderShape          | `ColliderShapes::CYLINDER`                                | Used by `Collider` via `Shape`           |
+</details>
+<details>
+<summary>Actors & Their Settable Variables</summary>
+<ul>
+<details>
+<summary>Actor</summary>
+
+| Variable Name | Variable Type    |
+|---------------|------------------|
+| Name          | Raw Data         |
+| Mesh          | Theatre Reference|
+| Position      | Raw Data         |
+| LocalPosition | Raw Data         |
+| Rotation      | Raw Data         |
+| LocalRotation | Raw Data         |
+| Scale         | Raw Data         |
+</details>
+<details>
+<summary>PhysicsActor</summary>
+
+| Variable Name | Variable Type    |
+|---------------|------------------|
+| Mass          | Raw Data         |
+| Collider      | TheatreReference |
+</details>
+<details>
+<summary>RigidBodyActor</summary>
+RigidBodyActor has no unique variables at this time.
+</details>
+<details>
+<summary>StaticBodyActor</summary>
+StaticBodyActor has no unique variables at this time.
+</details>
+<details>
+<summary>Camera</summary>
+<b>Note:</b><code>Camera</code> overwrites the <code>LocalPosition</code> variable in <code>Actor</code>
+
+| Variable Name        | Variable Type |
+|----------------------|---------------|
+| LocalPosition        | Raw Data      |
+| LocalRotationDegrees | Raw Data      |
+</details>
+<details>
+<summary>GraphXPlayer</summary>
+
+| Variable Name        | Variable Type       |
+|----------------------|---------------------|
+| MouseSensitivity     | Raw Data            |
+| MovementSpeed        | Raw Data            |
+| MovementAcceleration | Raw Data            |
+| Friction             | Raw Data            |
+| Mass                 | Raw Data            |
+| FOV                  | NOT IMPLEMENTED YET |
+</details>
+<details>
+<summary>Light</summary>
+
+| Variable Name   | Variable Type                   |
+|-----------------|---------------------------------|
+| Color           | Raw Data                        |
+| Strength        | Raw Data                        |
+| AmbientStrength | NOT WORKING DUE TO TYPO (sorry) |
+| Range           | Raw Data                        |
+| Intensity       | Raw Data                        |
+| Falloff         | Raw Data                        |
+</details>
+<details>
+<summary>LightDirectional</summary>
+
+| Variable Name    | Variable Type |
+|------------------|---------------|
+| Direction        | Raw Data      |
+</details>
+<details>
+<summary>LightSpot</summary>
+
+| Variable Name    | Variable Type |
+|------------------|---------------|
+| InnerCutoffAngle | Raw Data      |
+| OuterCutoffAngle | Raw Data      |
+| Direction        | Raw Data      |
+</details>
+<details>
+<summary>LightFlashlight</summary>
+
+| Variable Name    | Variable Type |
+|------------------|---------------|
+| PositionOffset   | Raw Data      |
+| RotationOffset   | Raw Data      |
+</details>
+<details>
+<summary>LightTesterMover</summary>
+
+| Variable Name | Variable Type |
+|---------------|---------------|
+| PivotPosition | Raw Data      |
+| PivotRadius   | Raw Data      |
+| PivotSpeed    | Raw Data      |
+</details>
+</ul>
+</details>
+
+<details>
+<summary>Devices & Their Settable Variables</summary>
+<ul>
+<details>
+<summary>Device</summary>
+
+| Variable Name | Variable Type |
+|---------------|---------------|
+| Name          | Raw Data      |
+</details>
+<details>
+<summary>Environment</summary>
+
+| Variable Name           | Variable Type |
+|-------------------------|---------------|
+| AmbientLightingEnabled  | Raw Data      |
+| AmbientLightingColor    | Raw Data      |
+| AmbientLightingStrength | Raw Data      |
+</details>
+<details>
+<summary>Material</summary>
+
+| Variable Name     | Variable Type |
+|-------------------|---------------|
+| DiffuseTexture    | C++ Reference |
+| SpecularTexture   | C++ Reference |
+| Color             | Raw Data      |
+| SpecularSharpness | Raw Data      |
+| SpecularStrength  | Raw Data      |
+| mat_fullbright    | Raw Data      |
+</details>
+<details>
+<summary>Mesh</summary>
+
+| Variable Name | Variable Type    |
+|---------------|------------------|
+| Material      | Theatre Reference|
+| MeshData      | C++ Reference    |
+</details>
+<details>
+<summary>Sprite</summary>
+Sprite has no unique variables at this time.
+</details>
+<details>
+<summary>Collider</summary>
+
+| Variable Name | Variable Type |
+|---------------|---------------|
+| MotionType    | C++ Reference |
+| ObjectLayer   | C++ Reference |
+| Activation    | C++ Reference |
+| Shape         | C++ Reference |
+| ForeverAlone  | Raw Data      |
+| Position      | Raw Data      |
+| Rotation      | Raw Data      |
+| LocalPosition | Raw Data      |
+| LocalRotation | Raw Data      |
+| Scale         | Raw Data      |
+</details>
+</ul>
+</details>
+
 # Introduction to GraphXTheatre Files
-[Click here if you're looking for the table of C++ References]()
 ## What *are* GraphXTheatre Files?
 GraphXTheatre files are what the engine use to create Theatres, and Theatres are pretty much just GraphX's version of game scenes, levels, maps, etc. I created the GraphXTheatre file format to replace my old method of making and loading Theatres... using header files.
 > Wait, you made a file format?
