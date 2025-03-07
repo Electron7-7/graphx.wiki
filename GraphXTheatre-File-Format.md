@@ -1,4 +1,5 @@
 # Introduction to GraphXTheatre Files
+[Click here if you're looking for the table of C++ References]()
 ## What *are* GraphXTheatre Files?
 GraphXTheatre files are what the engine use to create Theatres, and Theatres are pretty much just GraphX's version of game scenes, levels, maps, etc. I created the GraphXTheatre file format to replace my old method of making and loading Theatres... using header files.
 > Wait, you made a file format?
