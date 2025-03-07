@@ -125,9 +125,9 @@ std::map<std::string, std::any> cpp_definitions =
 };
 ```
 ## \<Theatre References\>
-Theatre reference variables are one of the two things that I am most proud of being able to create and implement correctly; Theatre references will either copy a variable from another object, or copy that object entirely. Theatre reference variables are surrounded by angled brackets.
+Theatre reference variables are one of the two things that I am most proud of being able to create and implement correctly; Theatre references will either copy a variable from another object, or copy that object entirely. When used to copy variables, they are a great way to avoid having to manually copy and paste the same thing over and over again and are really nice for things like setting multiple objects to the same position. When used to set a variable to an entire object (which is necessary for certain variables like `Mesh` and `Material`), they act almost like a high-level version of a C++ copy constructor. Theatre reference variables are surrounded by angled brackets.
 > [!WARNING]
-> If you're using a Theatre reference to copy a variable from another object (i.e: `Position <OtherActor>`), you can reference any object that will exist in the Theatre. However, if you're referencing the object itself (i.e: `Mesh <Cube>`), then it must be above the object that's referencing it. For example, `Mesh <Cube>` will only work if `Cube` is above the object referencing it.
+> If a variable is using an object via Theatre reference (i.e: `Mesh <Cube>`), the referenced object needs to be above the object that's referencing it. However, if a variable is simply copying a referenced object's variable (i.e: `Position <OtherActor>`), this restriction doesn't apply.
 
 Here's an example of two Actors setting their positions to another Actor's position:
 ```
@@ -159,10 +159,13 @@ Actor (Actor_1)
 ```
 There's an important difference here that the warning box above talked about; when a Theatre reference is referencing an entire object and not just a variable in that object, that object must be above the one that's referencing it. In this example, `Mesh_1` needs to be above `Actor_1` for this Theatre reference to work.
 
-## \<Sandwich\>:\<References\>
-Sandwich references are probably what I'm most proud of. They are a way to both reference a previously created object *and* change one or more of its variables without having to manually re-create that object. They are multiple variable names and Theatre references, separated by colons.
+> [!NOTE]
+> If you want to know the internal C++ code-related reason for the restrictions above: When you reference another object's variable, the interpreter can just find the referenced setting, interpret it, and copy the value. However, when referencing an entire object, there are a lot of places where returning a pointer to the referenced object would cause a lot of problems (and currently no places where that's a better solution), so I need to return a copy; instead of re-interpreting an entire object and all its settings, I just make a new one, load the referenced object's settings, as well as any additional settings if its a sandwiched variable.
 
-Here's an example of three Actors using the same Mesh with different Materials. The first two directly change the Material using sandwich references, while the third Actor doesn't. This will result in all three Actors using the same `cube` Mesh, but `actor_1 will` be using `material_1`, `actor_2` will be using `material_2`, and `actor_3` will be using `material_3`.
+## \<Sandwich\>:[Variables]
+Sandwiched variables are probably what I'm most proud of. They act as a shorthand for copying an object and changing one or more of its variables. Instead of having to copy the same `Mesh` object every time you want to use a different `Material` with it, you can just use a sandwich instead! Sandwiched variables are multiple variable names and values, all separated by colons.
+
+Here's an example of three Actors using the same Mesh with different Materials. The first two directly change the Material using sandwiches, while the third Actor doesn't. This will result in all three Actors using the same `cube` Mesh, but `actor_1 will` be using `material_1`, `actor_2` will be using `material_2`, and `actor_3` will be using `material_3`.
 ```
 Material (material_1)
 {
@@ -195,12 +198,17 @@ Actor (actor_3)
 }
 ```
 > [!IMPORTANT]
-> Sandwiches can be any length, and work with any type of variable! However, the variables you can change using sandwiches aren't dynamic. They need to be directly implemented (for now). This means that, yes, `Mesh:MeshData:Material <Cube>:[GRAPHX_CUBE]:<Material_1>` is valid, but only because I've given `Actor::youGotACallBack` the ability to change a Mesh's `MeshData`.
+> Sandwiches can be any length, and work with any type of variable! However, the first variable (internally called the "Sandwich Bun") *must* be a Theatre reference; sandwiches really are just a fancy way to make copies of pre-existing objects.
 
 # Variable Names
-The way Actors and Devices interact with their "settings" (the data from GraphXTheatre files) is what dictates variable names, and is a system I am rather proud of. Instead of trying to make sure the interpreter knows every single variable name and exactly what variable in each class that name corresponds to (which would be fucking awful), the interpreter just doesn't give a fuck! Instead, every class derived from Actor or Device is responsible for their own variables. Thanks to template functions, this process is not only simple, but also allows for what's essentially like function overloading for but for variable names. Let's start by talking about what happens when an Actor gets a callback.
+The way Actors and Devices interact with their "settings" (the data from GraphXTheatre files) is what dictates variable names, and is a system I am rather proud of. Instead of trying to make sure the interpreter knows every single variable name and exactly what variable in each class that name corresponds to (which would be fucking awful), the interpreter just doesn't give a fuck! Instead, every class derived from Actor or Device is responsible for their own variables. Thanks to template functions, this process is not only simple, but also allows for what's essentially like function overloading but for variable names. Let's start by talking about what happens when an Actor gets a callback.
 ## Actor::youGotACallBack & Device::loadSettings
-`Actor::youGotACallBack` and `Device::loadSettings` are functions that get called by `Theatre::createActor` and `Theatre::createDevice` respectively. They each take a single `gSettings` argument, called `new_settings`. Actors and Devices both have an internal `gSettings` variable called `settings`; when these functions are called, both `settings` and `new_settings` are checked to see if they are empty (using a global `gSettings` variable named `empty_settings`). If `settings` is empty, it is replaced with `new_settings`, and vice-versa. This check is only done by the base classes `Actor` and `Device`, which means that all derived classes that override `youGotACallBack`/`loadSettings` must call the base class version of that function before anything else. As an example, here's a comparison of `Device::loadSettings` and `Mesh::loadSettings`:
+`Actor::youGotACallBack` and `Device::loadSettings` are effectively the same function (but `Actor` gets to be quirky because I think its funny). They each take a single `gSettings` argument, called `new_settings`. Actors and Devices both have an internal `gSettings` variable called `settings`, and when these functions are called, both `settings` and `new_settings` are checked to see if they are empty (using a global `gSettings` variable named `empty_settings`). If `settings` is empty, it is replaced with `new_settings`. This check is only done by the base classes `Actor` and `Device`, which means that all derived classes that override `youGotACallBack`/`loadSettings` must call the base class version of that function before anything else.
+
+> [!NOTE]
+> This note is about `Actor::youGotACallBack`/`Device::loadSettings`, for anyone who wants to tinker with the code. Due to some spaghetti code, late nights of work, and ADHD, these functions load settings from `settings`, not `new_settings`; this means that if `settings` is *not* empty, and you attempt to load extra settings by passing some to one of these functions, those new settings won't get used at all. In a future update, I intend to fix this, but for now, if you use the actual codebase, be warned that trying to load some temporary extra settings will (probably) not work.
+
+As an example, here's a comparison of `Device::loadSettings` and `Mesh::loadSettings`:
 ```C++
 void Device::loadSettings(graphx::gSettings new_settings)
 {
