@@ -201,7 +201,7 @@ Actor (actor_3)
 > Sandwiches can be any length, and work with any type of variable! However, the first variable (internally called the "Sandwich Bun") *must* be a Theatre reference; sandwiches really are just a fancy way to make copies of pre-existing objects.
 
 # Variable Names
-The way Actors and Devices interact with their "settings" (the data from GraphXTheatre files) is what dictates variable names, and is a system I am rather proud of. Instead of trying to make sure the interpreter knows every single variable name and exactly what variable in each class that name corresponds to (which would be fucking awful), the interpreter just doesn't give a fuck! Instead, every class derived from Actor or Device is responsible for their own variables. Thanks to template functions, this process is not only simple, but also allows for what's essentially like function overloading but for variable names. Let's start by talking about what happens when an Actor gets a callback.
+The way Actors and Devices interact with their "settings" (the data from GraphXTheatre files) is what dictates variable names, and is a system I am rather proud of. Instead of trying to make sure the interpreter knows every single variable name and exactly what variable in each class that name corresponds to (which would be fucking awful), the interpreter just doesn't give a fuck! Instead, every class derived from Actor or Device is responsible for their own variables. Thanks to a template function called `getSetting`, this process is not only simple, but also allows for overloading variable names (meaning, you can check for and "enable" multiple variable names for the same C++ variable). Let's start by talking about what happens when an Actor gets a callback.
 ## Actor::youGotACallBack & Device::loadSettings
 `Actor::youGotACallBack` and `Device::loadSettings` are effectively the same function (but `Actor` gets to be quirky because I think its funny). They each take a single `gSettings` argument, called `new_settings`. Actors and Devices both have an internal `gSettings` variable called `settings`, and when these functions are called, both `settings` and `new_settings` are checked to see if they are empty (using a global `gSettings` variable named `empty_settings`). If `settings` is empty, it is replaced with `new_settings`. This check is only done by the base classes `Actor` and `Device`, which means that all derived classes that override `youGotACallBack`/`loadSettings` must call the base class version of that function before anything else.
 
@@ -212,28 +212,27 @@ As an example, here's a comparison of `Device::loadSettings` and `Mesh::loadSett
 ```C++
 void Device::loadSettings(graphx::gSettings new_settings)
 {
-	if(settings.contains(empty_settings_identifier))
-		settings = new_settings;
-	if(new_settings.contains(empty_settings_identifier))
-		new_settings = settings;
+        if(settings.contains(empty_settings_identifier))
+                settings = new_settings;
+        if(new_settings.contains(empty_settings_identifier))
+                new_settings = settings;
 
-	setRawData(name, new_settings["Name"]);
+        getSetting(name, new_settings["Name"]);
 }
 void Mesh::loadSettings(graphx::gSettings new_settings)
 {
-	Device::loadSettings(new_settings);
+        Device::loadSettings(new_settings);
 
-	gMeshData mesh_data = gMeshData(ERROR_VERTS, ERROR_INDICES, VAO_HANDMADE);
+        getSetting(material, settings["Material"]);
+        getSetting(mesh_data, settings["MeshData"]);
 
-	setDevicePointer(material, new_settings["Material"]);
-	setVariable(mesh_data, new_settings["MeshData"]);
+        processMeshData();
 
-	vertices = std::get<0>(mesh_data);
-	indices = std::get<1>(mesh_data);
-	vao_index = std::get<2>(mesh_data);
+        if(vao_index == VAO_OBJ)
+                mesh_scale *= PREEMPTIVE_OBJ_SCALE;
 }
 ```
-Keep in mind that if you make a class that derives a derived class, you only need to call the function of the immediate parent, not the base class. As an example, the class `Sprite` derives from `Mesh` instead of `Device`, and this is what `Sprite::loadSettings` looks like:
+Keep in mind that if you make a class that derives from another derived class, you only need to call the function of the immediate parent, not the base class. As an example, the class `Sprite` derives from `Mesh` instead of `Device`, and this is what `Sprite::loadSettings` looks like:
 ```C++
 void Sprite::loadSettings(graphx::gSettings new_settings)
 {
@@ -241,9 +240,9 @@ void Sprite::loadSettings(graphx::gSettings new_settings)
 }
 ```
 > [!WARNING]
-> GraphX uses a unique `gSettings` variable called `empty_settings` as the default for all `gSettings` variables. `empty_settings` contains only a single key-value pair, which uses a global string variable called `empty_settings_identifier` for its key. `empty_settings_identifier` is equal to the string `"FUCKYOU"`. This allows for a quick way to check if a `gSettings` variable is unset using a simple if statement. However, if you, for whatever reason, decide to use the variable name `FUCKYOU` in a GraphXTheatre file, the specific class that uses that variable name will not load any of the settings you give it and will keep all its default C++ values. This may result in a crash for certain Actors/Devices who set certain pointer variables to `nullptr` by default.
+> GraphX uses a unique `gSettings` variable called `empty_settings` as the default for all `gSettings` variables. `empty_settings` contains only a single key-value pair, which uses a global string variable called `empty_settings_identifier` for its key. `empty_settings_identifier` is equal to the string `"FUCKYOU"`. This allows for a quick way to check if a `gSettings` variable is unset using a simple if statement. However, if you, for whatever reason, decide to use the variable name `FUCKYOU` in a GraphXTheatre file, the specific class that uses that variable name will not load any of the settings you give it and will keep all its default C++ values.
 ### Quick Aside: Square Brackets, Maps, and Good Bad Programming
-At the time of writing, I'm working on a way to combine these three template functions into one without sacrificing the convenience they provide, so this section will change soon. The basic idea behind these functions, however, is something I'm quite happy with. Basically, the interpreter doesn't care what the variable names are in a GraphXTheatre file; it just fills up an unordered map with every pair its given and sends that map to a newly created Actor/Device. It's up to that specific subclass of Actor or Device to account for any valid variable names you want it to be able to take. Any invalid names (like typos) won't cause problems, because they simply aren't asked for. The real star of the show is actually something that I usually try to avoid: using square brackets to look for and access map pairs. If you try to search a key that doesn't exist in a certain map while using square brackets, the square brackets will create a new pair using the key you supplied and an empty value. Here's an example:
+The basic idea behind the `getSetting` function is something I'm quite happy with. Basically, the interpreter doesn't care what the variable names are in a GraphXTheatre file; it just fills up an unordered map with every pair its given and sends that map to a newly created Actor/Device. It's up to that specific subclass of Actor or Device to account for any valid variable names you want it to be able to take. Any invalid names (like typos) won't cause problems, because they simply aren't asked for. The real star of the show is actually something that I usually try to avoid: using square brackets to look for and access map pairs. If you try to search a key that doesn't exist in a certain map while using square brackets, the square brackets will create a new pair using the key you supplied and an empty value. Here's an example:
 ```C++
 #include <map>
 #include <iostream>
@@ -260,4 +259,14 @@ int main()
     std::cout << integer_map[2] << std::endl; // result: '0' ({2, 0} was just added to integer_map!)
 };
 ```
-While this would usually be something to avoid, it's the main reason why defining a new variable string *and* accessing it from `new_settings` are done in the same function call!
+While this would usually be something to avoid, it's the main reason why defining a new variable string *and* accessing it from `new_settings` are done in the same function call! For example, if you wanted to make sure that both `position` and `Position` are valid ways of setting the `position_global` variable in `Actor`, you could do something like this:
+```C++
+void Actor::youGotACallBack(gSettings new_settings)
+{
+...
+    getSetting(position_global, settings["Position"]);
+    getSetting(position_global, settings["position"]);
+...
+}
+```
+Doing this won't cause `position_global` to be reset if `position` is empty, because `getSetting` will exit if the setting it's given is empty. This also means you can enable hidden variable names and even "autocorrect" typos (as long as the typo is exactly the same every single time...).
