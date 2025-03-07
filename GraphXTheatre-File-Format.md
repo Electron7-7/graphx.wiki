@@ -1,5 +1,4 @@
-# GraphXTheatre Resources
-## Variables
+# GraphXTheatre References & Resources
 <details>
 <summary>C++ References Table</summary>
 
@@ -165,10 +164,10 @@ StaticBodyActor has no unique variables at this time.
 <details>
 <summary>Mesh</summary>
 
-| Variable Name | Variable Type    |
-|---------------|------------------|
-| Material      | Theatre Reference|
-| MeshData      | C++ Reference    |
+| Variable Name | Variable Type                      |
+|---------------|------------------------------------|
+| Material      | Theatre Reference                  |
+| MeshData      | C++ Reference / External Reference |
 </details>
 <details>
 <summary>Sprite</summary>
