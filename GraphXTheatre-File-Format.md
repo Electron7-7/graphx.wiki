@@ -124,6 +124,15 @@ std::map<std::string, std::any> cpp_definitions =
     ...
 };
 ```
+## "External References"
+External reference variables are a path to an external file; the file must be a supported type (currently, only `.obj` files are supported). The file path can be either absolute or relative to the game engine's executable file. Absolute paths start with `/` on Linux, or a drive letter + `:\` on Windows (i.e: `C:\`, `D:\`, etc.). If a file path isn't absolute, it's assumed to be relative. Relative file paths are relative to the game engine executable, not the user. This just means that a relative external reference of `"theatres/test.obj"` will correspond to the file `test.obj` in the folder `theatres/` that's next to the game engine's executable. GraphX supports using `../` in relative file paths, so something like `"../../models/test.obj"` is valid. GraphX will only attempt to load files with supported file extensions, in order to prevent surface-level exploits (hopefully). External reference variables are surrounded by quotation marks.
+Example of using an external reference to load and use a `.obj` model:
+```
+Mesh (ExternalMesh)
+{
+    MeshData "theatres/models/test_model.obj"
+}
+```
 ## \<Theatre References\>
 Theatre reference variables are one of the two things that I am most proud of being able to create and implement correctly; Theatre references will either copy a variable from another object, or copy that object entirely. When used to copy variables, they are a great way to avoid having to manually copy and paste the same thing over and over again and are really nice for things like setting multiple objects to the same position. When used to set a variable to an entire object (which is necessary for certain variables like `Mesh` and `Material`), they act almost like a high-level version of a C++ copy constructor. Theatre reference variables are surrounded by angled brackets.
 > [!WARNING]
