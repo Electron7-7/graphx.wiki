@@ -192,6 +192,8 @@ Sprite has no unique variables at this time.
 </ul>
 </details>
 
+[GraphXTheatre Syntax Highlighting Files](https://github.com/Electron7-7/graphxtheatre-syntax-highlighting)
+
 # Introduction to GraphXTheatre Files
 ## What *are* GraphXTheatre Files?
 GraphXTheatre files are what the engine use to create Theatres, and Theatres are pretty much just GraphX's version of game scenes, levels, maps, etc. I created the GraphXTheatre file format to replace my old method of making and loading Theatres... using header files.
